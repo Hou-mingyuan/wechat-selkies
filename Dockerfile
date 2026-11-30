@@ -1,5 +1,5 @@
 # WeChat for Linux using Selkies baseimage
-FROM ghcr.io/selkies-project/selkies/base:main-ubuntu26.04@sha256:50dac7381d2aa306cd7fb2084feb331f37d6007bd7042df5786438eafd19530e
+FROM ghcr.io/selkies-project/selkies/base:main-ubuntu26.04
 
 USER 0
 SHELL ["/bin/sh", "-c"]
@@ -22,11 +22,13 @@ ARG INSTALL_PCMANFM=true
 RUN echo "🏗️ Building WeChat-Selkies on $BUILDPLATFORM, targeting $TARGETPLATFORM"
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-        fonts-noto-cjk python3-gi gir1.2-atspi-2.0 at-spi2-core inotify-tools xterm locales && \
+        fonts-noto-cjk python3-gi gir1.2-atspi-2.0 at-spi2-core inotify-tools xterm locales \
+        libatk1.0-0t64 libatk-bridge2.0-0t64 && \
     localedef -i zh_CN -f UTF-8 zh_CN.UTF-8 && \
     if [ "$INSTALL_PCMANFM" = "true" ]; then apt-get install -y --no-install-recommends pcmanfm; fi
 
 # Install WeChat based on target architecture
+# Its renderer wrapper disables the sandbox that needs extra container privileges.
 ARG WECHAT_AMD64_URL="https://dldir1v6.qq.com/weixin/Universal/Linux/WeChatLinux_x86_64.deb"
 ARG WECHAT_ARM64_URL="https://dldir1v6.qq.com/weixin/Universal/Linux/WeChatLinux_arm64.deb"
 ARG WECHAT_AMD64_SHA256
@@ -50,6 +52,7 @@ RUN case "$TARGETPLATFORM" in \
     if [ -n "$WECHAT_SHA256" ]; then echo "$WECHAT_SHA256  wechat.deb" | sha256sum -c -; fi && \
     echo "🔧 Installing WeChat..." && \
     (dpkg -i wechat.deb || (apt-get update && apt-get install -f -y && dpkg -i wechat.deb)) && \
+    mv /opt/wechat/RadiumWMPF/runtime/WeChatAppEx /opt/wechat/RadiumWMPF/runtime/WeChatAppEx.bin && \
     rm -f wechat.deb && \
     echo "✅ WeChat installation completed for $WECHAT_ARCH"
 
